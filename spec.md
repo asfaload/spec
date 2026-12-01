@@ -446,31 +446,36 @@ sequenceDiagram
     participant SignerFile
 
     Admin->>Mirror: Revocation request (file, json, signature)
-    Mirror->>Mirror: Validate revocation signature
-    alt Signature invalid
+    Mirror->>Mirror: Compare file digest
+    alt Digest mismatch
         Mirror->>Admin: Reject request
-    else Signature valid
+    else Digest matches
         Mirror->>SignerFile: Check signer authorization
         alt Unauthorized signer
             Mirror->>Admin: Reject request
         else Authorized signer
-            Mirror->>Mirror: Compare file digest
-            alt Digest mismatch
+            Mirror->>Mirror: Validate revocation signature
+            alt Signature invalid
                 Mirror->>Admin: Reject request
-            else Digest matches
+            else Signature valid
                 Mirror->>Mirror: Create .revocation.json.pending
-                Mirror->>Mirror: Create .revocation.json.signatures.json.pending
+                Mirror->>Mirror: Create .revocation.json.pending.signatures.json.pending
                 alt Revocation signature incomplete
+                    Note over Mirror: Signatures of the revoked file<br/>are still collected
                     loop Until revocation threshold met
                         Admin->>Mirror: Additional revocation signature
-                        Mirror->>Mirror: Add to .revocation.json.signatures.json.pending
+                        Mirror->>Mirror: Add to .revocation.json.pending.signatures.json.pending
                     end
                 end
                 Mirror->>Mirror: Rename .revocation.json.pending to .revocation.json
-                Mirror->>Mirror: Rename .revocation.json.signatures.json.pending to .revocation.json.signatures.json
+                Mirror->>Mirror: Rename .revocation.json.pending.signatures.json.pending to .revocation.json.signatures.json
                 Mirror->>Mirror: Save current signers to .revocation.json.signers.json
-                Mirror->>Mirror: Move .signatures.json → .signatures.json.revoked
-                Note over Mirror: If file had incomplete aggregate signature,<br/>stop its signature process
+                alt Revoked file has a complete signature
+                    Mirror->>Mirror: Move .signatures.json → .signatures.json.revoked
+                else Revoked file has an incomplete signature
+                    Mirror->>Mirror: Move .signatures.json.pending → .signatures.json.pending.revoked
+                    Note over Mirror: The signature process of the file stops
+                end
                 Mirror->>Admin: Revocation complete
             end
         end
