@@ -175,7 +175,7 @@ The signers file is then committed on this branch and pushed to github. This bra
 
 This approach supposes that only developers controlling the project can add a branch.
 
-This file will be copied to the Asfaload mirror in the root's subdirectory `asfaload.signers.pending` of the project under the name `index.json` alongside a `index.json.metadata.json` file. Once the file has been copied to the mirror, the copy on Github is only used when verifying the whole chain of updates. If this file is not available anymore, the initial signers file cannot be linked back to the Github repository, so it is advised to keep it available.
+This file will be copied to the Asfaload mirror in the project dir's subdirectory `asfaload.signers.pending` under the name `index.json` alongside a `index.json.metadata.json` file. Once the file has been copied to the mirror, the copy on Github is only used when verifying the whole chain of updates. If this file is not available anymore, the initial signers file cannot be linked back to the Github repository, so it is advised to keep it available.
 
 The metadata collected alongside the signers file consists of:
 
@@ -189,17 +189,13 @@ The `index.json.metadata.json` file has the following format:
 
 ```
 {
-  "data": {
-    "Forge": {
-      "kind": "Github",
-      "url": "https://github.com/user/repo/blob/main/asfaload.initial_signers.json",
-      "verified_content": {
-        "retrieval_url": "https://github.com/user/repo/refs/heads/main/asfaload.initial_signers.json",
-        "content_hash": "${sha256_of_retrieved_file_content}"
-      },
-      "retrieved_at": "2025-11-27T14:32:05Z"
-    }
-  }
+  "kind": "Github",
+  "url": "https://github.com/user/repo/blob/main/asfaload.initial_signers.json",
+  "verified_content": {
+    "retrieval_url": "https://github.com/user/repo/refs/heads/main/asfaload.initial_signers.json",
+    "content_hash": "${sha256_of_retrieved_file_content}"
+  },
+  "retrieved_at": "2025-11-27T14:32:05Z"
 }
 ```
 
@@ -233,10 +229,10 @@ This information is signed following the same requirements as the signers file i
   ],
   // ---------------------------------------------------------------------------------------------
   // Following is optional.
-  // Master keys, use for reinitialisation of the `index.json` file.
-  // Master keys must be explicitly configured. If not present, emergency reinitialisation
-  // is not available and signers file updates can only be performed through the normal
-  // admin procedure. This is by design: master keys serve as an emergency recovery
+  // Master keys, should only be used for signers file updates if other keys are
+  // unusable. Master keys must be explicitly configured. If not present,
+  // signers file updates can only be performed through the normal admin
+  // procedure. This is by design: master keys serve as an emergency recovery
   // mechanism and should be stored offline with minimal exposure, which is incompatible
   // with falling back to daily-use admin or artifact signer keys.
   "master_keys" : [
@@ -278,11 +274,11 @@ This information is signed following the same requirements as the signers file i
 
 When asfaload copies this file to the mirror, it is not signed yet. Signatures will be collected on the mirror. Each user controlling a secret key corresponding to a public key listed will have to sign the `asfaload.signers.pending/index.json` file and provide the signature to the Asfaload backend. These signatures are collected in the file `asfaload.signers.pending/index.json.signatures.json.pending`.
 
-It also creates a file `asfaload.signers.history.json` in the root directory with the content `{entries : []}`. When signers files are updated, the historical versions will be recorded in that file. Currently only the `entries` key is defined, but others might be added if needed.
+It also creates a file `asfaload.signers.history.json` in the root directory with the content `{"entries" : []}`. When signers files are updated, the historical versions will be recorded in that file. Currently only the `entries` key is defined, but others might be added if needed.
 
-Master keys are usable only for reinitialising a signers file, and should be kept offline. They ideally should be single usage, meaning that when a signers file is reinitialised, the master keys signing the update should not be present in the new file. This cannot be enforced though (If the threshold for a master keys section is more than 1, how do we enforce single use of a master key as we don't know which of the awaiting signatures will be provided and which keys will stay unused?), and is a question of policy and good practice. Master keys are also distinct from artifact signers, i.e. an artifact key cannot be a master key.
+Master keys are usable only to update a signers file, and should be kept offline. They ideally should be single usage, meaning that when a signers file is updated, the master keys signing the update should not be present in the new file. This cannot be enforced though (If the threshold for a master keys section is more than 1, how do we enforce single use of a master key as we don't know which of the awaiting signatures will be provided and which keys will stay unused?), and is a question of policy and good practice. Master keys are also distinct from any other signers' key, e.g. an artifact key or an admin key cannot be a master key.
 
-The timestamp can help in consistency checks (entries in history should have growing timestamps, the timestamp of a signers file in history should be earlier than its obsoleted at field, ...) and avoid replays risks, where an old file is somehow injected as a new one (without the timestamp, the signatures of the old version would still be valid, here we don't accept a new version with a smaller timestamp than the current one.)
+The timestamp can help in consistency checks (entries in history should have growing timestamps, the timestamp of a signers file in history should be earlier than its obsoleted at field, ...) and avoid replays risks, where an old file is somehow injected as a new one (without the timestamp, the signatures of the old version would still be valid, here we don't accept a new version with a smaller or equal timestamp than the current one.)
 
 #### 4.1.2 Signing the Signers File
 
@@ -327,11 +323,10 @@ Such an entry is **appended** to the array in the file `asfaload.signers.history
 
 Master keys are used for:
 
-* Reinitialisation of `asfaload.signers/index.json`
-* Changes in master signers configuration
+* Emergency updates of `asfaload.signers/index.json`
 
 Master keys are encouraged to be one-time use keys. Master keys signing the new `asfaload.signers/index.json` file should ideally not be present in it.
-Master keys are optional. If not configured, emergency reinitialisation is not available and signers file changes can only be made through the normal admin update procedure. There is no fallback to admin or artifact signer keys: master keys are an emergency recovery mechanism intended to be stored offline with minimal exposure, which is fundamentally incompatible with the higher-exposure keys used for day-to-day operations.
+Master keys are optional. If not configured, signers file changes can only be made through the normal admin update procedure. There is no fallback to admin or artifact signer keys: master keys are an emergency recovery mechanism intended to be stored offline with minimal exposure, which is fundamentally incompatible with the higher-exposure keys used for day-to-day operations.
 
 ##### Admin Keys
 
@@ -666,7 +661,7 @@ Ideally, with a `m-of-n` account, `m>1` and `n>m`. However we recognise that a s
 
 Even though the number of occurrence of these events should be small, we need to let publisher reset their signers files. That's why we include master key(s) in the `asfaload.signers/index.json`. Those keys are supposed to be stored safely offline, possibly printed on paper, and are meant to only be used one time.
 
-Using master keys to sign a new `asfaload.signers/index.json` file bypass the normal procedure usually followed when updating the `asfaload.signers/index.json` file.
+Using master keys to sign a new `asfaload.signers/index.json` file means that the threshold of the current master_keys group must sign the update (in addition to usual requirements in the new signers file). It is simply using a dedicated group of (ideally) offline-stored keys.
 
 ### 5.5 Backend compromises
 
