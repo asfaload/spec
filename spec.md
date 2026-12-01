@@ -128,11 +128,11 @@ The signers file (`asfaload.signers/index.json`) undergoes initialization and up
 
 A metadata file is created alongside the signers file in the Asfaload mirror. It is named as the file it describes, but with a `.metadata.json` suffix, eg `asfaload.signers/index.json.metadata.json`. This metadata file's signature requirements are identical to those of the signers file it is describing.
 
-For each update, a new version of the signers file is sent to the Asfaload backend. At that time the directory `asfaload.signers.pending` is created alongside the existing `asfaload.signers` directory it will replace. The new file is copied to `asfaload.signers.pending/index.json`, and a file `index.json.signatures.json.pending` is created in that same directory.
+For each update, a new version of the signers file is sent to the Asfaload backend. At that time the directory `asfaload.signers.pending` is created alongside the existing `asfaload.signers` directory it will replace. The new file is copied to `asfaload.signers.pending/index.json`, and a file `index.json.signatures.json.pending` is created in that same directory containing the signature of the user proposing the update.
 
-While collecting signatures, the new signatures are added in `asfaload.signers.pending/index.json.signatures.json.pending` and committed to the mirror. As soon as the update is signed as required (see Section 4.3), the file `asfaload.signers.pending/index.json.signatures.json.pending` is renamed to `asfaload.signers.pending/index.json.signatures.json`. That is, the signature is marked as complete.
+While collecting signatures, the new signatures are added in `asfaload.signers.pending/index.json.signatures.json.pending` and committed to the mirror. As soon as the update is signed as required (see Section 4.3), the file `asfaload.signers.pending/index.json.signatures.json.pending` is renamed to `asfaload.signers.pending/index.json.signatures.json`. That is, the signature is marked as complete. The metadata file's signatures are handled identically. As users provide signatures for both files at the same time, these should complete at the same time.
 
-The next step is then to activate this new signers file. The current files (`asfaload.signers/index.json` and `asfaload.signers/index.json.signatures.json`) are added in the file `asfaload.signers.history.json` and `asfaload.signers` is deleted, and the pending directory `asfaload.signers.pending` is renamed dropping the `.pending` suffix, effectively replacing the previous signers files. Previous signers can also be found by looking at the git history if needed.
+The next step is then to activate this new signers file. The current files (`asfaload.signers/index.json`, `asfaload.signers/index.json.signatures.json`, `asfaload.signers/index.json.metadata.json`, `asfaload.signers/index.json.metadata.json.signatures.json`) are added in the file `asfaload.signers.history.json` and `asfaload.signers` is deleted, and the pending directory `asfaload.signers.pending` is renamed dropping the `.pending` suffix, effectively replacing the previous signers files. Previous signers can also be found by looking at the git history if needed.
 
 > [!WARNING]
 > On linux such an operation is not atomic. The backend would need to block requests while the rename takes place.
@@ -307,11 +307,12 @@ Here is how the format of an entry in the array stored in the file `asfaload.sig
     // from altering whitespace, which would invalidate its signatures.
     "signers_file" : "eyJ2ZXJzaW9uIjoxLC...base64-encoded signers file content...==",
     "signatures" : { ... content of signatures file ...},
-    "metadata" : { ... content of metadata file ...}
+    "metadata" : "base64 of content of metadata file",
+    "metadata_signatures" : { ... content of metadata signatures file ...}
   }
 ```
 
-The `signers_file` field contains the raw JSON content of the signers file, base64-encoded. This encoding ensures that the exact bytes that were signed are preserved, preventing JSON formatters or serializers from altering whitespace or key ordering, which would invalidate the signatures.
+The `signers_file` and `metadata` fields contain the raw JSON content of their respective files, base64-encoded. This encoding ensures that the exact bytes that were signed are preserved, preventing JSON formatters or serializers from altering whitespace or key ordering, which would invalidate the signatures.
 
 Such an entry is **appended** to the array in the file `asfaload.signers.history.json`, and the entries of the array are expected to be sorted chronologically.
 
