@@ -32,8 +32,8 @@ This file is created by the Asfaload backend in one of three ways:
 *   By using checksums files published in the release.
 *   By downloading the artifacts files and computing the sha256 (optional, only available for on-premise installations).
 
-The resulting `index.asfaload.json` is stored in a git repository maintained by Asfaload. The path in the git repo is the backend path of the download URI of the release.
-It is this `index.asfaload.json` file that will be signed by publishers.
+The resulting `asfaload.index.json` is stored in a git repository maintained by Asfaload. The path in the git repo is the backend path of the download URI of the release.
+It is this `asfaload.index.json` file that will be signed by publishers.
 
 Here is an example of such an index file:
 
@@ -192,8 +192,8 @@ The `index.json.metadata.json` file has the following format:
   "kind": "Github",
   "url": "https://github.com/user/repo/blob/main/asfaload.initial_signers.json",
   "verified_content": {
-    "retrieval_url": "https://github.com/user/repo/refs/heads/main/asfaload.initial_signers.json",
-    "content_hash": "${sha256_of_retrieved_file_content}"
+    "retrieval_url": "https://raw.githubusercontent.com/user/repo/main/asfaload.initial_signers.json",
+    "content_hash": "${sha512_of_retrieved_file_content}"
   },
   "retrieved_at": "2025-11-27T14:32:05Z"
 }
@@ -274,7 +274,7 @@ This information is signed following the same requirements as the signers file i
 
 When asfaload copies this file to the mirror, it is not signed yet. Signatures will be collected on the mirror. Each user controlling a secret key corresponding to a public key listed will have to sign the `asfaload.signers.pending/index.json` file and provide the signature to the Asfaload backend. These signatures are collected in the file `asfaload.signers.pending/index.json.signatures.json.pending`.
 
-It also creates a file `asfaload.signers.history.json` in the root directory with the content `{"entries" : []}`. When signers files are updated, the historical versions will be recorded in that file. Currently only the `entries` key is defined, but others might be added if needed.
+It also creates a file `asfaload.signers.history.json` in the project's directory with the content `{"entries" : []}`. When signers files are updated, the historical versions will be recorded in that file. Currently only the `entries` key is defined, but others might be added if needed.
 
 Master keys are usable only to update a signers file, and should be kept offline. They ideally should be single usage, meaning that when a signers file is updated, the master keys signing the update should not be present in the new file. This cannot be enforced though (If the threshold for a master keys section is more than 1, how do we enforce single use of a master key as we don't know which of the awaiting signatures will be provided and which keys will stay unused?), and is a question of policy and good practice. Master keys are also distinct from any other signers' key, e.g. an artifact key or an admin key cannot be a master key.
 
@@ -407,7 +407,7 @@ The json document has this format (`//` commented lines are not part of the json
 {
   // ISO8601 formatted UTC date and time
   "timestamp" :  "2025-02-27T08:48:44Z",
-  "subject_digest" : "sha256:......",
+  "subject_digest" : "sha512:......",
   "initiator" : "pubkey_of_signer"
 }
 ```
