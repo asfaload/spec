@@ -30,10 +30,9 @@ The Asfaload release signing scheme is based on an `asfaload.index.json` file co
 This file is created by the Asfaload backend in one of three ways:
 *   By querying the release host's API (e.g., the GitHub REST API) for checksums.
 *   By using checksums files published in the release.
-*   By downloading the artifacts files and computing the sha256 (optional, only available for on-premise installations).
 
-The resulting `index.asfaload.json` is stored in a git repository maintained by Asfaload. The path in the git repo is the backend path of the download URI of the release.
-It is this `index.asfaload.json` file that will be signed by publishers.
+The resulting `asfaload.index.json` is stored in a git repository maintained by Asfaload. The path in the git repo is the backend path of the download URI of the release.
+It is this `asfaload.index.json` file that will be signed by publishers.
 
 Here is an example of such an index file:
 
@@ -112,7 +111,7 @@ The requirements to be met to have the aggregate signature considered as complet
 The applicable signers file is copied alongside the signed file and named as the signed file but with the suffix `.signers.json` when the aggregate signature is completed. We need to take a copy because the applicable signers file could change between signing and verification. A new, more specific, signers file could be added in a path closer to the signed file, which would then be used for verification instead of the original. Although locating the applicable signers file using its history would still be possible, it would be cumbersome.
 
 The content of pending signatures file is a json object where each key is the format-prefixed-base64 encoding of the public key of the signer, and the associated value is the base64 encoding of the signature. Once the required signatures, as defined in the nearest `asfaload.signers/index.json` file, are collected, the `.pending` suffix is dropped and the complete signature is made available for use. New signatures can only be added to `index.json.signatures.json.pending`, not to `index.json.signatures.json`.
-The public key's format prefix is currently `minisign` or `ed25519`.
+The public key's format prefix is currently `asfaload-pub:`.
 
 ```mermaid
 stateDiagram-v2
@@ -128,11 +127,11 @@ The signers file (`asfaload.signers/index.json`) undergoes initialization and up
 
 A metadata file is created alongside the signers file in the Asfaload mirror. It is named as the file it describes, but with a `.metadata.json` suffix, eg `asfaload.signers/index.json.metadata.json`. This metadata file's signature requirements are identical to those of the signers file it is describing.
 
-For each update, a new version of the signers file is sent to the Asfaload backend. At that time the directory `asfaload.signers.pending` is created alongside the existing `asfaload.signers` directory it will replace. The new file is copied to `asfaload.signers.pending/index.json`, and a file `index.json.signatures.json.pending` is created in that same directory.
+For each update, a new version of the signers file is sent to the Asfaload backend. At that time the directory `asfaload.signers.pending` is created alongside the existing `asfaload.signers` directory it will replace. The new file is copied to `asfaload.signers.pending/index.json`, and a file `index.json.signatures.json.pending` is created in that same directory containing the signature of the user proposing the update.
 
-While collecting signatures, the new signatures are added in `asfaload.signers.pending/index.json.signatures.json.pending` and committed to the mirror. As soon as the update is signed as required (see Section 4.3), the file `asfaload.signers.pending/index.json.signatures.json.pending` is renamed to `asfaload.signers.pending/index.json.signatures.json`. That is, the signature is marked as complete.
+While collecting signatures, the new signatures are added in `asfaload.signers.pending/index.json.signatures.json.pending` and committed to the mirror. As soon as the update is signed as required (see Section 4.3), the file `asfaload.signers.pending/index.json.signatures.json.pending` is renamed to `asfaload.signers.pending/index.json.signatures.json`. That is, the signature is marked as complete. The metadata file's signatures are handled identically. As users provide signatures for both files at the same time, these should complete at the same time.
 
-The next step is then to activate this new signers file. The current files (`asfaload.signers/index.json` and `asfaload.signers/index.json.signatures.json`) are added in the file `asfaload.signers.history.json` and `asfaload.signers` is deleted, and the pending directory `asfaload.signers.pending` is renamed dropping the `.pending` suffix, effectively replacing the previous signers files. Previous signers can also be found by looking at the git history if needed.
+The next step is then to activate this new signers file. The current files (`asfaload.signers/index.json`, `asfaload.signers/index.json.signatures.json`, `asfaload.signers/index.json.metadata.json`, `asfaload.signers/index.json.metadata.json.signatures.json`) are added in the file `asfaload.signers.history.json` and `asfaload.signers` is deleted, and the pending directory `asfaload.signers.pending` is renamed dropping the `.pending` suffix, effectively replacing the previous signers files. Previous signers can also be found by looking at the git history if needed.
 
 > [!WARNING]
 > On linux such an operation is not atomic. The backend would need to block requests while the rename takes place.
@@ -175,7 +174,7 @@ The signers file is then committed on this branch and pushed to github. This bra
 
 This approach supposes that only developers controlling the project can add a branch.
 
-This file will be copied to the Asfaload mirror in the root's subdirectory `asfaload.signers.pending` of the project under the name `index.json` alongside a `index.json.metadata.json` file. Once the file has been copied to the mirror, the copy on Github is only used when verifying the whole chain of updates. If this file is not available anymore, the initial signers file cannot be linked back to the Github repository, so it is advised to keep it available.
+This file will be copied to the Asfaload mirror in the project dir's subdirectory `asfaload.signers.pending` under the name `index.json` alongside a `index.json.metadata.json` file. Once the file has been copied to the mirror, the copy on Github is only used when verifying the whole chain of updates. If this file is not available anymore, the initial signers file cannot be linked back to the Github repository, so it is advised to keep it available.
 
 The metadata collected alongside the signers file consists of:
 
@@ -189,17 +188,13 @@ The `index.json.metadata.json` file has the following format:
 
 ```
 {
-  "data": {
-    "Forge": {
-      "kind": "Github",
-      "url": "https://github.com/user/repo/blob/main/asfaload.initial_signers.json",
-      "verified_content": {
-        "retrieval_url": "https://github.com/user/repo/refs/heads/main/asfaload.initial_signers.json",
-        "content_hash": "${sha256_of_retrieved_file_content}"
-      },
-      "retrieved_at": "2025-11-27T14:32:05Z"
-    }
-  }
+  "kind": "Github",
+  "url": "https://github.com/user/repo/blob/main/asfaload.initial_signers.json",
+  "verified_content": {
+    "retrieval_url": "https://raw.githubusercontent.com/user/repo/main/asfaload.initial_signers.json",
+    "content_hash": "${sha512_of_retrieved_file_content}"
+  },
+  "retrieved_at": "2025-11-27T14:32:05Z"
 }
 ```
 
@@ -222,9 +217,9 @@ This information is signed following the same requirements as the signers file i
   "artifact_signers" : [
     {
       "signers" : [
-        { "kind": "key", "data": { "pubkey": "minisign:RWTsbRMhBdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"}  },
-        { "kind": "key", "data": { "pubkey": "minisign:RWTUManqs3axpHvnTGZVvmaIOOz0jaV+SAKax8uxsWHFkcnACqzL1xyv"}  },
-        { "kind": "key", "data": { "pubkey": "minisign:RWSNbF6ZeLYJLBOKm8a2QbbSb3U+K4ag1YJENgvRXfKEC6RqICqYF+NE"}  }
+        { "kind": "key", "data": { "pubkey": "asfaload-pub:b5S+CxuqICIUn/DGBdMKeTMZCgQcg78ohiWQ1sC00c8"}  },
+        { "kind": "key", "data": { "pubkey": "asfaload-pub:p8p1Hb8ux9xf9mo8BGedkpv4RUFZgwXuYGu5x0grsdU"}  },
+        { "kind": "key", "data": { "pubkey": "asfaload-pub:YCuPAtMNZQaYPDjWmp8voWh6bVg0bRyLu2zEkH6zYZI"}  }
       ],
       // how many signatures are required to have
       // this requirement fulfilled
@@ -233,18 +228,18 @@ This information is signed following the same requirements as the signers file i
   ],
   // ---------------------------------------------------------------------------------------------
   // Following is optional.
-  // Master keys, use for reinitialisation of the `index.json` file.
-  // Master keys must be explicitly configured. If not present, emergency reinitialisation
-  // is not available and signers file updates can only be performed through the normal
-  // admin procedure. This is by design: master keys serve as an emergency recovery
+  // Master keys, should only be used for signers file updates if other keys are
+  // unusable. Master keys must be explicitly configured. If not present,
+  // signers file updates can only be performed through the normal admin
+  // procedure. This is by design: master keys serve as an emergency recovery
   // mechanism and should be stored offline with minimal exposure, which is incompatible
   // with falling back to daily-use admin or artifact signer keys.
   "master_keys" : [
     {
         "signers": [
-            { "kind": "key", "data": { "pubkey": "minisign:RM4ST3R1BdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"} },
-            { "kind": "key", "data": { "pubkey": "minisign:RM4ST3R285887D5Ag2MdVVIr0nqM7LRLBQpA3PRiYARbtIr0H96TgN63"} },
-            { "kind": "key", "data": { "pubkey": "minisign:RM4ST3R3USBDoNYvpmoQFvCwzIqouUBYesr89gxK3juKxnFNa5apmB9M"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:PlLdpHsUlwJ40nj0ChUUZR5bUbFl8WggW1t9N9zuplg"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:pmmcSZ5ZeYezpcbdKiIpmuvKrbWVJwHHmPcCEkiMMg4"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:Ruw/u/xBnETvDSrFddw8an7KQ2FZWXj/YQPVS+f6lrY"} }
         ],
         "threshold": 2
     }
@@ -254,9 +249,9 @@ This information is signed following the same requirements as the signers file i
   "admin_keys" : [
     {
         "signers": [
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NJ1BdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NL285887D5Ag2MdVVIr0nqM7LRLBQpA3PRiYARbtIr0H96TgN63"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NN3USBDoNYvpmoQFvCwzIqouUBYesr89gxK3juKxnFNa5apmB9M"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:twBzvjoPity/cqtw8TGNjBhSt3lQxWHaUt7zc/udkVA"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:FZtkkeTNcZ372UykQbTNy8Vg+Y90MJ66OANKgUmUepk"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:heKyxL0V06ENNbWqImdGuvGfYXIKOa/jM+RcM72ciQw"} }
         ],
         "threshold": 2
     }
@@ -266,9 +261,9 @@ This information is signed following the same requirements as the signers file i
   "revocation_keys" : [
     {
         "signers": [
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NJ1BdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NL285887D5Ag2MdVVIr0nqM7LRLBQpA3PRiYARbtIr0H96TgN63"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NN3USBDoNYvpmoQFvCwzIqouUBYesr89gxK3juKxnFNa5apmB9M"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:twBzvjoPity/cqtw8TGNjBhSt3lQxWHaUt7zc/udkVA"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:FZtkkeTNcZ372UykQbTNy8Vg+Y90MJ66OANKgUmUepk"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:heKyxL0V06ENNbWqImdGuvGfYXIKOa/jM+RcM72ciQw"} }
         ],
         "threshold": 2
     }
@@ -276,13 +271,16 @@ This information is signed following the same requirements as the signers file i
 }
 ```
 
+
+> [!NOTE]
+> The signers file json format supports the recursive definition of subgroups in each of the `artifact_signers`, `admin` and `master` groups. This is not implemented yet and still needs to be refined
 When asfaload copies this file to the mirror, it is not signed yet. Signatures will be collected on the mirror. Each user controlling a secret key corresponding to a public key listed will have to sign the `asfaload.signers.pending/index.json` file and provide the signature to the Asfaload backend. These signatures are collected in the file `asfaload.signers.pending/index.json.signatures.json.pending`.
 
-It also creates a file `asfaload.signers.history.json` in the root directory with the content `{entries : []}`. When signers files are updated, the historical versions will be recorded in that file. Currently only the `entries` key is defined, but others might be added if needed.
+It also creates a file `asfaload.signers.history.json` in the project's directory with the content `{"entries" : []}`. When signers files are updated, the historical versions will be recorded in that file. Currently only the `entries` key is defined, but others might be added if needed.
 
-Master keys are usable only for reinitialising a signers file, and should be kept offline. They ideally should be single usage, meaning that when a signers file is reinitialised, the master keys signing the update should not be present in the new file. This cannot be enforced though (If the threshold for a master keys section is more than 1, how do we enforce single use of a master key as we don't know which of the awaiting signatures will be provided and which keys will stay unused?), and is a question of policy and good practice. Master keys are also distinct from artifact signers, i.e. an artifact key cannot be a master key.
+Master keys are usable only to update a signers file, and should be kept offline. They ideally should be single usage, meaning that when a signers file is updated, the master keys signing the update should not be present in the new file. This cannot be enforced though (If the threshold for a master keys section is more than 1, how do we enforce single use of a master key as we don't know which of the awaiting signatures will be provided and which keys will stay unused?), and is a question of policy and good practice. Master keys are also distinct from any other signers' key, e.g. an artifact key or an admin key cannot be a master key.
 
-The timestamp can help in consistency checks (entries in history should have growing timestamps, the timestamp of a signers file in history should be earlier than its obsoleted at field, ...) and avoid replays risks, where an old file is somehow injected as a new one (without the timestamp, the signatures of the old version would still be valid, here we don't accept a new version with a smaller timestamp than the current one.)
+The timestamp can help in consistency checks (entries in history should have growing timestamps, the timestamp of a signers file in history should be earlier than its obsoleted at field, ...) and avoid replays risks, where an old file is somehow injected as a new one (without the timestamp, the signatures of the old version would still be valid, here we don't accept a new version with a smaller or equal timestamp than the current one.)
 
 #### 4.1.2 Signing the Signers File
 
@@ -311,11 +309,12 @@ Here is how the format of an entry in the array stored in the file `asfaload.sig
     // from altering whitespace, which would invalidate its signatures.
     "signers_file" : "eyJ2ZXJzaW9uIjoxLC...base64-encoded signers file content...==",
     "signatures" : { ... content of signatures file ...},
-    "metadata" : { ... content of metadata file ...}
+    "metadata" : "base64 of content of metadata file",
+    "metadata_signatures" : { ... content of metadata signatures file ...}
   }
 ```
 
-The `signers_file` field contains the raw JSON content of the signers file, base64-encoded. This encoding ensures that the exact bytes that were signed are preserved, preventing JSON formatters or serializers from altering whitespace or key ordering, which would invalidate the signatures.
+The `signers_file` and `metadata` fields contain the raw JSON content of their respective files, base64-encoded. This encoding ensures that the exact bytes that were signed are preserved, preventing JSON formatters or serializers from altering whitespace or key ordering, which would invalidate the signatures.
 
 Such an entry is **appended** to the array in the file `asfaload.signers.history.json`, and the entries of the array are expected to be sorted chronologically.
 
@@ -327,11 +326,10 @@ Such an entry is **appended** to the array in the file `asfaload.signers.history
 
 Master keys are used for:
 
-* Reinitialisation of `asfaload.signers/index.json`
-* Changes in master signers configuration
+* Emergency updates of `asfaload.signers/index.json`
 
 Master keys are encouraged to be one-time use keys. Master keys signing the new `asfaload.signers/index.json` file should ideally not be present in it.
-Master keys are optional. If not configured, emergency reinitialisation is not available and signers file changes can only be made through the normal admin update procedure. There is no fallback to admin or artifact signer keys: master keys are an emergency recovery mechanism intended to be stored offline with minimal exposure, which is fundamentally incompatible with the higher-exposure keys used for day-to-day operations.
+Master keys are optional. If not configured, signers file changes can only be made through the normal admin update procedure. There is no fallback to admin or artifact signer keys: master keys are an emergency recovery mechanism intended to be stored offline with minimal exposure, which is fundamentally incompatible with the higher-exposure keys used for day-to-day operations.
 
 ##### Admin Keys
 
@@ -352,11 +350,13 @@ Those keys are used for:
 
 #### 4.2.3 New Release
 
-The checksums files are mirrored and the `asfaload.index.json` file is created. The current `asfaload.signers/index.json` file is also copied under the release directory on the mirror and named identically to the signed file but with the added suffix `.signers.json`, so that older release can still be verified even after the signers file has been updated. In the case of the mirrored checksums files named `asfaload.index.json`, the signers file is copied to `asfaload.index.json.signers.json`.
+The checksums files are mirrored and the `asfaload.index.json` file is created.
+Signatures are requested according to the currently active signers file. If an update of the signers file occurs during the signature collection process, signature requirements are modified and must match the newly active signers file. Signatures already collected are kept but may no longer count (if they were removed from the signers file).
 
-Signatures are requested according to the signers file just copied to the release directory on the mirror. For our example, let's assume that the key `RWTsbRMhBdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3` is signing the release. That user signs the `asfaload.index.json` file (reminder: its hash), and the backend puts its signature under the release directory on the mirror in the file `asfaload.index.json.signatures.json.pending`.
+For our example, let's assume that the key `asfaload-pub:b5S+CxuqICIUn/DGBdMKeTMZCgQcg78ohiWQ1sC00c8` is signing the release. That user signs the `asfaload.index.json` file (reminder: its hash), and the backend puts its signature under the release directory on the mirror in the file `asfaload.index.json.signatures.json.pending`.
 
 When required signatures are collected, the file `asfaload.index.json.signatures.json.pending` is renamed to `asfaload.index.json.signatures.json`.
+The current `asfaload.signers/index.json` file is also copied under the release directory on the mirror and named identically to the signed file but with the added suffix `.signers.json`, so that older releases can still be verified even after the signers file has been updated. In the case of the mirrored checksums files named `asfaload.index.json`, the signers file is copied to `asfaload.index.json.signers.json`.
 
 ```mermaid
 sequenceDiagram
@@ -389,7 +389,8 @@ stateDiagram-v2
 
 #### 4.2.4 Revocation
 
-If a file published and signed appears to be malicious, the publishing project can revoke the signatures. As revocation is in most cases an emergency intervention, a dedicated group `revocation_keys` is defined in the signers file. It is optional though, and cascades through the following hierarchy of groups until a defined group is found:
+If a file published and signed appears to be malicious, the publishing project can revoke the the file. If the malicious file is in the process of being signed (with its aggregated signature being pending because the artifact_signers' threshold is not yet met), the revocation process prevents its signature to ever complete.
+As revocation is in most cases an emergency intervention, a dedicated group `revocation_keys` is defined in the signers file. It is optional though, and cascades through the following hierarchy of groups until a defined group is found:
 
 * revocation_keys
 * admin_keys
@@ -412,17 +413,16 @@ The json document has this format (`//` commented lines are not part of the json
 {
   // ISO8601 formatted UTC date and time
   "timestamp" :  "2025-02-27T08:48:44Z",
-  "subject_digest" : "sha256:......",
+  "subject_digest" : "sha512:......",
   "initiator" : "pubkey_of_signer"
 }
 ```
 
-When the revocation request is received, the revoked file is located thanks to the path information given in the request. First we check the signature of the revocation json. If it is valid, we then validate if the signer is authorized to revoke a file. If either of these checks fail, stop here.
+When the revocation request is received, the revoked file is located thanks to the path information given in the request.
+We first compute the file to be revoked's digest and compare it to the value in the json document transmitted. If it doesn't match, stop here.
+Then we validate if the signer is authorized to revoke a file. If it is authorized, we then check the signature of the revocation json. If either of these checks fail, stop here.
 
-
-We then compute the file to be revoked's digest and compare it to the value in the json document transmitted. If it doesn't match, stop here.
-
-If it matches, the revocation request is legitimate, apply it:
+If all checks pass, the revocation request is legitimate, apply it:
 
 * write the revocation json document to a file named `${revoked file name}.revocation.json.pending`.
 * write the signature of the revocation json document to a file named `${revoked file name}.revocation.json.pending.signatures.json.pending`.
@@ -430,9 +430,9 @@ If it matches, the revocation request is legitimate, apply it:
 When the revocation's aggregate signature is complete, we activate the revocation:
 
 * remove the `.pending` suffix from the revocation file (`${revoked file name}.revocation.json.pending`)
-* remove the `.pending` suffix from the signatures file and additionaly rename it to match the activated revocation file (`${revoked file name}.revocation.json.signatures.json.pending`)
+* remove the `.pending` mentions from the signatures file and additionaly rename it to match the activated revocation file (`${revoked file name}.revocation.json.pending.signatures.json.pending` -> `${revoked file name}.revocation.json.signatures.json`)
 * write the signers file active at the time of the revocation to a file named `${revoked file name}.revocation.json.signers.json`
-* move the revoked file's `.signatures.json` file to add the suffix `.revoked`.
+* move the revoked file's `${revoked file name}.signatures.json` file to add the suffix `.revoked`. If the revocation happens while the signature collection, the pending signatures file is renamed to `${revoked file name}.signatures.json.pending.revoked`
 
 As these operations are not atomically applied, the client should check the presence and validity of a revocation, even if the aggregate signature `.signatures.json` file is still present and valid.
 If the revocation process completes while the aggregate signature of the file is still incomplete, it will stop the signature process of the file (so the file will never have a complete signature).
@@ -448,31 +448,36 @@ sequenceDiagram
     participant SignerFile
 
     Admin->>Mirror: Revocation request (file, json, signature)
-    Mirror->>Mirror: Validate revocation signature
-    alt Signature invalid
+    Mirror->>Mirror: Compare file digest
+    alt Digest mismatch
         Mirror->>Admin: Reject request
-    else Signature valid
+    else Digest matches
         Mirror->>SignerFile: Check signer authorization
         alt Unauthorized signer
             Mirror->>Admin: Reject request
         else Authorized signer
-            Mirror->>Mirror: Compare file digest
-            alt Digest mismatch
+            Mirror->>Mirror: Validate revocation signature
+            alt Signature invalid
                 Mirror->>Admin: Reject request
-            else Digest matches
+            else Signature valid
                 Mirror->>Mirror: Create .revocation.json.pending
-                Mirror->>Mirror: Create .revocation.json.signatures.json.pending
+                Mirror->>Mirror: Create .revocation.json.pending.signatures.json.pending
                 alt Revocation signature incomplete
+                    Note over Mirror: Signatures of the revoked file<br/>are still collected
                     loop Until revocation threshold met
                         Admin->>Mirror: Additional revocation signature
-                        Mirror->>Mirror: Add to .revocation.json.signatures.json.pending
+                        Mirror->>Mirror: Add to .revocation.json.pending.signatures.json.pending
                     end
                 end
                 Mirror->>Mirror: Rename .revocation.json.pending to .revocation.json
-                Mirror->>Mirror: Rename .revocation.json.signatures.json.pending to .revocation.json.signatures.json
+                Mirror->>Mirror: Rename .revocation.json.pending.signatures.json.pending to .revocation.json.signatures.json
                 Mirror->>Mirror: Save current signers to .revocation.json.signers.json
-                Mirror->>Mirror: Move .signatures.json → .signatures.json.revoked
-                Note over Mirror: If file had incomplete aggregate signature,<br/>stop its signature process
+                alt Revoked file has a complete signature
+                    Mirror->>Mirror: Move .signatures.json → .signatures.json.revoked
+                else Revoked file has an incomplete signature
+                    Mirror->>Mirror: Move .signatures.json.pending → .signatures.json.pending.revoked
+                    Note over Mirror: The signature process of the file stops
+                end
                 Mirror->>Admin: Revocation complete
             end
         end
@@ -666,7 +671,7 @@ Ideally, with a `m-of-n` account, `m>1` and `n>m`. However we recognise that a s
 
 Even though the number of occurrence of these events should be small, we need to let publisher reset their signers files. That's why we include master key(s) in the `asfaload.signers/index.json`. Those keys are supposed to be stored safely offline, possibly printed on paper, and are meant to only be used one time.
 
-Using master keys to sign a new `asfaload.signers/index.json` file bypass the normal procedure usually followed when updating the `asfaload.signers/index.json` file.
+Using master keys to sign a new `asfaload.signers/index.json` file means that the threshold of the current master_keys group must sign the update (in addition to usual requirements in the new signers file). It is simply using a dedicated group of (ideally) offline-stored keys.
 
 ### 5.5 Backend compromises
 
@@ -724,72 +729,48 @@ can be interesting for users with higher security requirements.
 ## 6. Downloading a File
 
 The following procedure describes how a downloader tool verifies the authenticity of a file before accepting it.
-By default, it does not check the full history of signers update up to the trust anchor. This might change before the stable version of this spec is published.
-A full signers history check additionally verifies that all signers file updates are cryptographically signed as required, and it checks the initial signers file is present at its origin URL (trust anchor).
+A full signers history check is done: it verifies that all signers file updates are cryptographically signed as required, and it checks the initial signers file is present at its origin URL (trust anchor).
 
 ```mermaid
 flowchart TD
-    A[Start Download] --> E[Download .signers.json]
-    E --> F[Download asfaload.index.json]
-    F --> G{Download .signatures.json}
+    A[Start Download] --> B[Request artifact info from the backend:<br/>asfaload.index.json, its .signatures.json<br/>and the signers chain]
+    B -->|Error, e.g. index not signed| BFAIL[STOP - No artifact info]
+    B -->|Success| H[Compute sha512 of<br/>asfaload.index.json]
+    H --> V{File in index with<br/>supported algorithm?}
+    V -->|No| VFAIL[STOP - File not in index<br/>or unsupported algorithm]
+    V -->|Yes| PAR[Run in parallel.<br/>An error in one task<br/>stops the other tasks]
 
-    G -->|HTTP 404| REV{Check for revocation}
-    REV -->|Revocation check fails any step| REVFAIL[STOP - Signatures missing,<br/>not revoked either]
-    REV -->|Revocation signature valid| D[STOP - File revoked]
+    PAR --> PA[Download the file<br/>with incremental hashing]
 
-    G -->|Success| H[Compute sha512 of<br/>asfaload.index.json]
+    PAR --> PB[Validate the signers chain:<br/>signatures of all entries,<br/>trust anchor in the realm of the download,<br/>trust anchor content at its origin URL]
+    PB -->|Invalid| PBFAIL[STOP - Invalid signers chain]
 
-    H --> I[Parse individual signatures<br/>from .signatures.json]
-    I --> J{For each parsed<br/>signature}
-    J --> K[Verify signature against<br/>index file sha512]
-    K --> L{Signature valid?}
-    L -->|No| M[Increment invalid count]
-    L -->|Yes| N[Store in valid signatures map]
-    M --> O{More signatures?}
-    N --> O
-    O -->|Yes| J
-    O -->|No| S[Check artifact_signers<br/>groups and thresholds]
-    S --> T{All groups<br/>satisfied?}
+    PAR --> REV{Request revocation<br/>from the backend}
+    REV -->|HTTP 404| NOREV[Not revoked]
+    REV -->|Found| RCHK{Revocation valid?<br/>Valid revocation signers chain,<br/>subject digest = index sha512,<br/>initiator authorized and signed,<br/>revocation thresholds met}
+    RCHK -->|No| RFAIL[STOP - Invalid revocation]
+    RCHK -->|Yes| D[STOP - File revoked]
+
+    PA --> JOIN[Wait for all tasks to complete]
+    PB -->|Valid| JOIN
+    NOREV --> JOIN
+
+    JOIN --> I[Verify each signature of .signatures.json<br/>against the index sha512.<br/>Count the invalid signatures]
+    I --> T{artifact_signers thresholds<br/>of the chain head config met?}
     T -->|No| U[STOP - Incomplete signature]
-    T -->|Yes| V[Extract expected file hash<br/>from asfaload.index.json]
-
-    V --> PA[Download actual file<br/>with incremental hashing]
-    V --> PB[Verify signers chain<br/>- only if full_check -]
-
-    PA --> JOIN[Wait for both to complete]
-    PB --> JOIN
-
-    JOIN --> W{File checksum matches<br/>asfaload.index.json?}
+    T -->|Yes| W{File checksum matches<br/>asfaload.index.json?}
     W -->|No| X[STOP - Checksum mismatch]
     W -->|Yes| Y[Save file at requested location]
     Y --> Z[Done]
 ```
 
-* **Step 1**: download the file's signers file on the mirror (`asfaload.index.json.signers.json`) to identify who signed the release
+* Download the file's information from the backend, which includes the release's `asfaload.index.json`, the index' signatures (`asfaload.index.json.signatures.json`), the signers chains applicable to the file's release. The backend sends this information from the git commit that completed the release' signature.
 
-* **Step 2**: download the file's `asfaload.index.json` from the mirror.
-
-* **Step 3**: download the file `asfaload.index.json.signatures.json`. If this file is not found (HTTP 404), check whether the file was revoked:
-  * download the `.revocation.json` file
-  * download the revocation file's signature (`${revoked file name}.revocation.json.signatures.json`),
-  * get the (copy of the) signers file that was valid at the time of the revocation (`revocation.json.signers.json`).
-  * validate the signature of the revocation document.
-  * validate that the signer had the right to revoke at the revocation time. If both checks pass, stop downloading. Although this creates an opportunity to DoS the system, we don't wait to check that the file we download has the same digest because:
-    * or it has the same digest of the revoked file, and we delete the downloaded file due to revocation
-    * or it has another digest, and something strange is going on. We don't know if the revocation is buggy, or if the file we downloaded was somehow injected in the system to replace the revoked file.
-
-* **Step 4**: compute the sha512 of the `asfaload.index.json` file content. This hash is the data that signatures are verified against.
-
-* **Step 5**: Verify signatures of the **artifact_signers** group:
-  * **Step 5a**: parse all individual (public key, signature) pairs from `asfaload.index.json.signatures.json`.
-  * **Step 5b**: For each parsed signature, verify the signature against the index file sha512 computed in step 4. Valid signatures are collected; invalid ones are counted separately.
-  * **Step 5c**: Once all signatures are processed, check whether the valid signatures satisfy all artifact_signers group thresholds. If not, stop and report error.
-
-> [!NOTE]
-> The signers file json format supports the recursive definition of subgroups in each of the `artifact_signers`, `admin` and `master` groups. This is not implemented yet and still needs to be refined
-
-* **Step 6**: The downloader extracts the expected file hash from `asfaload.index.json`.
-
-* **Step 7**: The file is downloaded with incremental hashing (the checksum is computed as data is streamed). If full_check mode is enabled, the signers chain validation runs in parallel with the file download.
-
-* **Step 8**: The computed checksum is compared to the expected hash from `asfaload.index.json`. If they match, the file is saved at the requested location.
+* Compute the index file's sha512, which is the value signed by all signers.
+* Get the file to be downloaded's digest (sha256 or sha512) from the index file
+* Then, in parallel, with an error in any aborting all:
+  * Download the file
+  * Validate the signers chain. Abort download if invalid.
+  * Check for a complete revocation. Currently, and until backend compromise protection is added to the spec, the presence of a complete revocation aborts the download.
+* Verify the signature of the index
+* Verify the downloaded file's checksum, comparing it to the expected hash as found in the index file
