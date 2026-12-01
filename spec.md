@@ -30,7 +30,6 @@ The Asfaload release signing scheme is based on an `asfaload.index.json` file co
 This file is created by the Asfaload backend in one of three ways:
 *   By querying the release host's API (e.g., the GitHub REST API) for checksums.
 *   By using checksums files published in the release.
-*   By downloading the artifacts files and computing the sha256 (optional, only available for on-premise installations).
 
 The resulting `asfaload.index.json` is stored in a git repository maintained by Asfaload. The path in the git repo is the backend path of the download URI of the release.
 It is this `asfaload.index.json` file that will be signed by publishers.
