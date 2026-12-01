@@ -387,7 +387,8 @@ stateDiagram-v2
 
 #### 4.2.4 Revocation
 
-If a file published and signed appears to be malicious, the publishing project can revoke the signatures. As revocation is in most cases an emergency intervention, a dedicated group `revocation_keys` is defined in the signers file. It is optional though, and cascades through the following hierarchy of groups until a defined group is found:
+If a file published and signed appears to be malicious, the publishing project can revoke the the file. If the malicious file is in the process of being signed (with its aggregated signature being pending because the artifact_signers' threshold is not yet met), the revocation process prevents its signature to ever complete.
+As revocation is in most cases an emergency intervention, a dedicated group `revocation_keys` is defined in the signers file. It is optional though, and cascades through the following hierarchy of groups until a defined group is found:
 
 * revocation_keys
 * admin_keys
@@ -415,12 +416,11 @@ The json document has this format (`//` commented lines are not part of the json
 }
 ```
 
-When the revocation request is received, the revoked file is located thanks to the path information given in the request. First we check the signature of the revocation json. If it is valid, we then validate if the signer is authorized to revoke a file. If either of these checks fail, stop here.
+When the revocation request is received, the revoked file is located thanks to the path information given in the request.
+We first compute the file to be revoked's digest and compare it to the value in the json document transmitted. If it doesn't match, stop here.
+Then we validate if the signer is authorized to revoke a file. If it is authorized, we then check the signature of the revocation json. If either of these checks fail, stop here.
 
-
-We then compute the file to be revoked's digest and compare it to the value in the json document transmitted. If it doesn't match, stop here.
-
-If it matches, the revocation request is legitimate, apply it:
+If all checks pass, the revocation request is legitimate, apply it:
 
 * write the revocation json document to a file named `${revoked file name}.revocation.json.pending`.
 * write the signature of the revocation json document to a file named `${revoked file name}.revocation.json.pending.signatures.json.pending`.
@@ -428,9 +428,9 @@ If it matches, the revocation request is legitimate, apply it:
 When the revocation's aggregate signature is complete, we activate the revocation:
 
 * remove the `.pending` suffix from the revocation file (`${revoked file name}.revocation.json.pending`)
-* remove the `.pending` suffix from the signatures file and additionaly rename it to match the activated revocation file (`${revoked file name}.revocation.json.signatures.json.pending`)
+* remove the `.pending` mentions from the signatures file and additionaly rename it to match the activated revocation file (`${revoked file name}.revocation.json.pending.signatures.json.pending` -> `${revoked file name}.revocation.json.signatures.json`)
 * write the signers file active at the time of the revocation to a file named `${revoked file name}.revocation.json.signers.json`
-* move the revoked file's `.signatures.json` file to add the suffix `.revoked`.
+* move the revoked file's `${revoked file name}.signatures.json` file to add the suffix `.revoked`. If the revocation happens while the signature collection, the pending signatures file is renamed to `${revoked file name}.signatures.json.pending.revoked`
 
 As these operations are not atomically applied, the client should check the presence and validity of a revocation, even if the aggregate signature `.signatures.json` file is still present and valid.
 If the revocation process completes while the aggregate signature of the file is still incomplete, it will stop the signature process of the file (so the file will never have a complete signature).
