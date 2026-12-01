@@ -271,6 +271,9 @@ This information is signed following the same requirements as the signers file i
 }
 ```
 
+
+> [!NOTE]
+> The signers file json format supports the recursive definition of subgroups in each of the `artifact_signers`, `admin` and `master` groups. This is not implemented yet and still needs to be refined
 When asfaload copies this file to the mirror, it is not signed yet. Signatures will be collected on the mirror. Each user controlling a secret key corresponding to a public key listed will have to sign the `asfaload.signers.pending/index.json` file and provide the signature to the Asfaload backend. These signatures are collected in the file `asfaload.signers.pending/index.json.signatures.json.pending`.
 
 It also creates a file `asfaload.signers.history.json` in the project's directory with the content `{"entries" : []}`. When signers files are updated, the historical versions will be recorded in that file. Currently only the `entries` key is defined, but others might be added if needed.
@@ -761,31 +764,13 @@ flowchart TD
     Y --> Z[Done]
 ```
 
-* **Step 1**: download the file's signers file on the mirror (`asfaload.index.json.signers.json`) to identify who signed the release
+* Download the file's information from the backend, which includes the release's `asfaload.index.json`, the index' signatures (`asfaload.index.json.signatures.json`), the signers chains applicable to the file's release. The backend sends this information from the git commit that completed the release' signature.
 
-* **Step 2**: download the file's `asfaload.index.json` from the mirror.
-
-* **Step 3**: download the file `asfaload.index.json.signatures.json`. If this file is not found (HTTP 404), check whether the file was revoked:
-  * download the `.revocation.json` file
-  * download the revocation file's signature (`${revoked file name}.revocation.json.signatures.json`),
-  * get the (copy of the) signers file that was valid at the time of the revocation (`revocation.json.signers.json`).
-  * validate the signature of the revocation document.
-  * validate that the signer had the right to revoke at the revocation time. If both checks pass, stop downloading. Although this creates an opportunity to DoS the system, we don't wait to check that the file we download has the same digest because:
-    * or it has the same digest of the revoked file, and we delete the downloaded file due to revocation
-    * or it has another digest, and something strange is going on. We don't know if the revocation is buggy, or if the file we downloaded was somehow injected in the system to replace the revoked file.
-
-* **Step 4**: compute the sha512 of the `asfaload.index.json` file content. This hash is the data that signatures are verified against.
-
-* **Step 5**: Verify signatures of the **artifact_signers** group:
-  * **Step 5a**: parse all individual (public key, signature) pairs from `asfaload.index.json.signatures.json`.
-  * **Step 5b**: For each parsed signature, verify the signature against the index file sha512 computed in step 4. Valid signatures are collected; invalid ones are counted separately.
-  * **Step 5c**: Once all signatures are processed, check whether the valid signatures satisfy all artifact_signers group thresholds. If not, stop and report error.
-
-> [!NOTE]
-> The signers file json format supports the recursive definition of subgroups in each of the `artifact_signers`, `admin` and `master` groups. This is not implemented yet and still needs to be refined
-
-* **Step 6**: The downloader extracts the expected file hash from `asfaload.index.json`.
-
-* **Step 7**: The file is downloaded with incremental hashing (the checksum is computed as data is streamed). If full_check mode is enabled, the signers chain validation runs in parallel with the file download.
-
-* **Step 8**: The computed checksum is compared to the expected hash from `asfaload.index.json`. If they match, the file is saved at the requested location.
+* Compute the index file's sha512, which is the value signed by all signers.
+* Get the file to be downloaded's digest (sha256 or sha512) from the index file
+* Then, in parallel, with an error in any aborting all:
+  * Download the file
+  * Validate the signers chain. Abort download if invalid.
+  * Check for a complete revocation. Currently, and until backend compromise protection is added to the spec, the presence of a complete revocation aborts the download.
+* Verify the signature of the index
+* Verify the downloaded file's checksum, comparing it to the expected hash as found in the index file
