@@ -730,37 +730,32 @@ A full signers history check is done: it verifies that all signers file updates 
 
 ```mermaid
 flowchart TD
-    A[Start Download] --> E[Download .signers.json]
-    E --> F[Download asfaload.index.json]
-    F --> G{Download .signatures.json}
+    A[Start Download] --> B[Request artifact info from the backend:<br/>asfaload.index.json, its .signatures.json<br/>and the signers chain]
+    B -->|Error, e.g. index not signed| BFAIL[STOP - No artifact info]
+    B -->|Success| H[Compute sha512 of<br/>asfaload.index.json]
+    H --> V{File in index with<br/>supported algorithm?}
+    V -->|No| VFAIL[STOP - File not in index<br/>or unsupported algorithm]
+    V -->|Yes| PAR[Run in parallel.<br/>An error in one task<br/>stops the other tasks]
 
-    G -->|HTTP 404| REV{Check for revocation}
-    REV -->|Revocation check fails any step| REVFAIL[STOP - Signatures missing,<br/>not revoked either]
-    REV -->|Revocation signature valid| D[STOP - File revoked]
+    PAR --> PA[Download the file<br/>with incremental hashing]
 
-    G -->|Success| H[Compute sha512 of<br/>asfaload.index.json]
+    PAR --> PB[Validate the signers chain:<br/>signatures of all entries,<br/>trust anchor in the realm of the download,<br/>trust anchor content at its origin URL]
+    PB -->|Invalid| PBFAIL[STOP - Invalid signers chain]
 
-    H --> I[Parse individual signatures<br/>from .signatures.json]
-    I --> J{For each parsed<br/>signature}
-    J --> K[Verify signature against<br/>index file sha512]
-    K --> L{Signature valid?}
-    L -->|No| M[Increment invalid count]
-    L -->|Yes| N[Store in valid signatures map]
-    M --> O{More signatures?}
-    N --> O
-    O -->|Yes| J
-    O -->|No| S[Check artifact_signers<br/>groups and thresholds]
-    S --> T{All groups<br/>satisfied?}
+    PAR --> REV{Request revocation<br/>from the backend}
+    REV -->|HTTP 404| NOREV[Not revoked]
+    REV -->|Found| RCHK{Revocation valid?<br/>Valid revocation signers chain,<br/>subject digest = index sha512,<br/>initiator authorized and signed,<br/>revocation thresholds met}
+    RCHK -->|No| RFAIL[STOP - Invalid revocation]
+    RCHK -->|Yes| D[STOP - File revoked]
+
+    PA --> JOIN[Wait for all tasks to complete]
+    PB -->|Valid| JOIN
+    NOREV --> JOIN
+
+    JOIN --> I[Verify each signature of .signatures.json<br/>against the index sha512.<br/>Count the invalid signatures]
+    I --> T{artifact_signers thresholds<br/>of the chain head config met?}
     T -->|No| U[STOP - Incomplete signature]
-    T -->|Yes| V[Extract expected file hash<br/>from asfaload.index.json]
-
-    V --> PA[Download actual file<br/>with incremental hashing]
-    V --> PB[Verify signers chain<br/>- only if full_check -]
-
-    PA --> JOIN[Wait for both to complete]
-    PB --> JOIN
-
-    JOIN --> W{File checksum matches<br/>asfaload.index.json?}
+    T -->|Yes| W{File checksum matches<br/>asfaload.index.json?}
     W -->|No| X[STOP - Checksum mismatch]
     W -->|Yes| Y[Save file at requested location]
     Y --> Z[Done]
