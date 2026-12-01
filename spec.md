@@ -349,8 +349,9 @@ Those keys are used for:
 #### 4.2.3 New Release
 
 The checksums files are mirrored and the `asfaload.index.json` file is created.
+Signatures are requested according to the currently active signers file. If an update of the signers file occurs during the signature collection process, signature requirements are modified and must match the newly active signers file. Signatures already collected are kept but may no longer count (if they were removed from the signers file).
 
-Signatures are requested according to the signers file just copied to the release directory on the mirror. For our example, let's assume that the key `asfaload-pub:b5S+CxuqICIUn/DGBdMKeTMZCgQcg78ohiWQ1sC00c8` is signing the release. That user signs the `asfaload.index.json` file (reminder: its hash), and the backend puts its signature under the release directory on the mirror in the file `asfaload.index.json.signatures.json.pending`.
+For our example, let's assume that the key `asfaload-pub:b5S+CxuqICIUn/DGBdMKeTMZCgQcg78ohiWQ1sC00c8` is signing the release. That user signs the `asfaload.index.json` file (reminder: its hash), and the backend puts its signature under the release directory on the mirror in the file `asfaload.index.json.signatures.json.pending`.
 
 When required signatures are collected, the file `asfaload.index.json.signatures.json.pending` is renamed to `asfaload.index.json.signatures.json`.
 The current `asfaload.signers/index.json` file is also copied under the release directory on the mirror and named identically to the signed file but with the added suffix `.signers.json`, so that older releases can still be verified even after the signers file has been updated. In the case of the mirrored checksums files named `asfaload.index.json`, the signers file is copied to `asfaload.index.json.signers.json`.
