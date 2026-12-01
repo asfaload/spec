@@ -112,7 +112,7 @@ The requirements to be met to have the aggregate signature considered as complet
 The applicable signers file is copied alongside the signed file and named as the signed file but with the suffix `.signers.json` when the aggregate signature is completed. We need to take a copy because the applicable signers file could change between signing and verification. A new, more specific, signers file could be added in a path closer to the signed file, which would then be used for verification instead of the original. Although locating the applicable signers file using its history would still be possible, it would be cumbersome.
 
 The content of pending signatures file is a json object where each key is the format-prefixed-base64 encoding of the public key of the signer, and the associated value is the base64 encoding of the signature. Once the required signatures, as defined in the nearest `asfaload.signers/index.json` file, are collected, the `.pending` suffix is dropped and the complete signature is made available for use. New signatures can only be added to `index.json.signatures.json.pending`, not to `index.json.signatures.json`.
-The public key's format prefix is currently `minisign` or `ed25519`.
+The public key's format prefix is currently `asfaload-pub:`.
 
 ```mermaid
 stateDiagram-v2
@@ -222,9 +222,9 @@ This information is signed following the same requirements as the signers file i
   "artifact_signers" : [
     {
       "signers" : [
-        { "kind": "key", "data": { "pubkey": "minisign:RWTsbRMhBdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"}  },
-        { "kind": "key", "data": { "pubkey": "minisign:RWTUManqs3axpHvnTGZVvmaIOOz0jaV+SAKax8uxsWHFkcnACqzL1xyv"}  },
-        { "kind": "key", "data": { "pubkey": "minisign:RWSNbF6ZeLYJLBOKm8a2QbbSb3U+K4ag1YJENgvRXfKEC6RqICqYF+NE"}  }
+        { "kind": "key", "data": { "pubkey": "asfaload-pub:b5S+CxuqICIUn/DGBdMKeTMZCgQcg78ohiWQ1sC00c8"}  },
+        { "kind": "key", "data": { "pubkey": "asfaload-pub:p8p1Hb8ux9xf9mo8BGedkpv4RUFZgwXuYGu5x0grsdU"}  },
+        { "kind": "key", "data": { "pubkey": "asfaload-pub:YCuPAtMNZQaYPDjWmp8voWh6bVg0bRyLu2zEkH6zYZI"}  }
       ],
       // how many signatures are required to have
       // this requirement fulfilled
@@ -242,9 +242,9 @@ This information is signed following the same requirements as the signers file i
   "master_keys" : [
     {
         "signers": [
-            { "kind": "key", "data": { "pubkey": "minisign:RM4ST3R1BdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"} },
-            { "kind": "key", "data": { "pubkey": "minisign:RM4ST3R285887D5Ag2MdVVIr0nqM7LRLBQpA3PRiYARbtIr0H96TgN63"} },
-            { "kind": "key", "data": { "pubkey": "minisign:RM4ST3R3USBDoNYvpmoQFvCwzIqouUBYesr89gxK3juKxnFNa5apmB9M"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:PlLdpHsUlwJ40nj0ChUUZR5bUbFl8WggW1t9N9zuplg"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:pmmcSZ5ZeYezpcbdKiIpmuvKrbWVJwHHmPcCEkiMMg4"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:Ruw/u/xBnETvDSrFddw8an7KQ2FZWXj/YQPVS+f6lrY"} }
         ],
         "threshold": 2
     }
@@ -254,9 +254,9 @@ This information is signed following the same requirements as the signers file i
   "admin_keys" : [
     {
         "signers": [
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NJ1BdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NL285887D5Ag2MdVVIr0nqM7LRLBQpA3PRiYARbtIr0H96TgN63"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NN3USBDoNYvpmoQFvCwzIqouUBYesr89gxK3juKxnFNa5apmB9M"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:twBzvjoPity/cqtw8TGNjBhSt3lQxWHaUt7zc/udkVA"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:FZtkkeTNcZ372UykQbTNy8Vg+Y90MJ66OANKgUmUepk"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:heKyxL0V06ENNbWqImdGuvGfYXIKOa/jM+RcM72ciQw"} }
         ],
         "threshold": 2
     }
@@ -266,9 +266,9 @@ This information is signed following the same requirements as the signers file i
   "revocation_keys" : [
     {
         "signers": [
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NJ1BdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NL285887D5Ag2MdVVIr0nqM7LRLBQpA3PRiYARbtIr0H96TgN63"} },
-            { "kind": "key", "data": { "pubkey": "minisign:R4DM1NN3USBDoNYvpmoQFvCwzIqouUBYesr89gxK3juKxnFNa5apmB9M"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:twBzvjoPity/cqtw8TGNjBhSt3lQxWHaUt7zc/udkVA"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:FZtkkeTNcZ372UykQbTNy8Vg+Y90MJ66OANKgUmUepk"} },
+            { "kind": "key", "data": { "pubkey": "asfaload-pub:heKyxL0V06ENNbWqImdGuvGfYXIKOa/jM+RcM72ciQw"} }
         ],
         "threshold": 2
     }
@@ -354,7 +354,7 @@ Those keys are used for:
 
 The checksums files are mirrored and the `asfaload.index.json` file is created. The current `asfaload.signers/index.json` file is also copied under the release directory on the mirror and named identically to the signed file but with the added suffix `.signers.json`, so that older release can still be verified even after the signers file has been updated. In the case of the mirrored checksums files named `asfaload.index.json`, the signers file is copied to `asfaload.index.json.signers.json`.
 
-Signatures are requested according to the signers file just copied to the release directory on the mirror. For our example, let's assume that the key `RWTsbRMhBdOyL8hSYo/Z4nRD6O5OvrydjXWyvd8W7QOTftBOKSSn3PH3` is signing the release. That user signs the `asfaload.index.json` file (reminder: its hash), and the backend puts its signature under the release directory on the mirror in the file `asfaload.index.json.signatures.json.pending`.
+Signatures are requested according to the signers file just copied to the release directory on the mirror. For our example, let's assume that the key `asfaload-pub:b5S+CxuqICIUn/DGBdMKeTMZCgQcg78ohiWQ1sC00c8` is signing the release. That user signs the `asfaload.index.json` file (reminder: its hash), and the backend puts its signature under the release directory on the mirror in the file `asfaload.index.json.signatures.json.pending`.
 
 When required signatures are collected, the file `asfaload.index.json.signatures.json.pending` is renamed to `asfaload.index.json.signatures.json`.
 
